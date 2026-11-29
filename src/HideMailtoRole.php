@@ -3,23 +3,23 @@
 namespace Sunnysideup\HideMailto;
 
 use SilverStripe\Control\Email\Email;
-use SilverStripe\View\ViewableData;
+
+use SilverStripe\Model\ModelData;
 use SilverStripe\Core\Convert;
 use SilverStripe\View\Requirements;
-use SilverStripe\CMS\Model\SiteTreeExtension;
-use SilverStripe\ORM\DataExtension;
+use SilverStripe\Core\Extension;
 use SilverStripe\Security\Member;
 use Sunnysideup\HideMailto\HideMailto;
 use SilverStripe\Control\Director;
 use SilverStripe\CMS\Controllers\ContentController;
 
-class HideMailtoRole extends DataExtension
+class HideMailtoRole extends Extension
 {
 
     //member link
 
     public function HideMailtoLink()
     {
-        return "mailto/" . $this->owner->ID;
+        return "mailto/" . $this->getOwner()->ID;
     }
 }

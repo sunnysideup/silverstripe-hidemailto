@@ -3,14 +3,15 @@
 namespace Sunnysideup\HideMailto;
 
 use SilverStripe\Control\Email\Email;
-use SilverStripe\View\ViewableData;
+
+use SilverStripe\Model\ModelData;
 use SilverStripe\Core\Convert;
 use SilverStripe\View\Requirements;
-use SilverStripe\CMS\Model\SiteTreeExtension;
-use SilverStripe\ORM\DataExtension;
+use SilverStripe\Core\Extension;
 use SilverStripe\Security\Member;
 use Sunnysideup\HideMailto\HideMailto;
 use SilverStripe\Control\Director;
+use SilverStripe\Control\HTTPResponse_Exception;
 use SilverStripe\CMS\Controllers\ContentController;
 
 /**
@@ -55,7 +56,7 @@ class HideMailtoController extends ContentController
             // Action is numeric, assume it's a member ID and optional ID is the email subject
             $member = Member::get()->byID($this->getRequest()->param('Name'));
             if (!$member) {
-                user_error("No member found with ID #" . $this->getRequest()->param('Name'), E_USER_ERROR); // No member found with this ID, perhaps we could redirect a user back instead of giving them a 500 error?
+                throw new HTTPResponse_Exception("No member found with ID #" . $this->getRequest()->param('Name'), 404); // No member found with this ID, perhaps we could redirect a user back instead of giving them a 500 error?
             }
             list($user, $domain) = explode('@', $member->Email);
             $subject = $this->getRequest()->param('ID');
@@ -74,7 +75,7 @@ class HideMailtoController extends ContentController
             echo $this->customise(array("RedirectBackURL" => $this->RedirectBackURL(), "Email" => $this->makeMailtoString($user, $domain, $subject)))->renderWith(HideMailto::class);
             $emailString = $this->makeMailtoString($user, $domain, $subject);
         } else {
-            user_error("We're not allowed to redirect to the domain '$domain', because it's not listed in the _config.php file", E_USER_ERROR);
+            throw new HTTPResponse_Exception("We're not allowed to redirect to the domain '$domain', because it's not listed in the _config.php file", 403);
         }
     }
 
