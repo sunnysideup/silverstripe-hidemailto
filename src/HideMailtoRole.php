@@ -20,6 +20,6 @@ class HideMailtoRole extends Extension
 
     public function HideMailtoLink()
     {
-        return "mailto/" . $this->owner->ID;
+        return "mailto/" . $this->getOwner()->ID;
     }
 }

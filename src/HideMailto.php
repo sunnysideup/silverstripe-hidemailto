@@ -99,7 +99,7 @@ class HideMailto extends Extension
     private function getHiddenEmailData()
     {
         if ($field = self::$email_field) {
-            if ($email = $this->owner->$field) {
+            if ($email = $this->getOwner()->$field) {
                 return $this->isEmail($email);
             }
         }
