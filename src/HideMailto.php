@@ -39,7 +39,7 @@ class HideMailto extends Extension
     {
         $obj = ModelData::create();
         if (!$subject) {
-            $subject = self::$default_subject;
+            $subject = static::config()->get('default_subject');
         }
         //mailto part
         $mailTo = "mailto:".$email."?subject=".Convert::raw2mailto($subject);
@@ -94,7 +94,7 @@ class HideMailto extends Extension
 
     private function getHiddenEmailData()
     {
-        if ($field = self::$email_field) {
+        if ($field = $this->config()->get('email_field')) {
             if ($email = $this->getOwner()->$field) {
                 return $this->isEmail($email);
             }
