@@ -8,10 +8,6 @@ use SilverStripe\Model\ModelData;
 use SilverStripe\Core\Convert;
 use SilverStripe\View\Requirements;
 use SilverStripe\Core\Extension;
-use SilverStripe\Security\Member;
-use Sunnysideup\HideMailto\HideMailto;
-use SilverStripe\Control\Director;
-use SilverStripe\CMS\Controllers\ContentController;
 
 class HideMailto extends Extension
 {
@@ -19,7 +15,7 @@ class HideMailto extends Extension
 
     private static $default_subject = "enquiry";
 
-    private static $replace_characters = array(
+    private static $replace_characters = [
         "." => "&#x2e;",
         "@" => "&#x40;",
         "a" => "&#x61;",
@@ -31,7 +27,7 @@ class HideMailto extends Extension
         "g" => "&#x67;",
         "h" => "&#x68;",
         "i" => "&#x69;"
-    );
+    ];
 
     /**
      *
@@ -41,9 +37,9 @@ class HideMailto extends Extension
      */
     public static function convert_email($email, $subject = '')
     {
-        $obj = new ModelData();
+        $obj = ModelData::create();
         if (!$subject) {
-            $subject = self::$default_subject;
+            $subject = static::config()->get('default_subject');
         }
         //mailto part
         $mailTo = "mailto:".$email."?subject=".Convert::raw2mailto($subject);
@@ -72,7 +68,7 @@ class HideMailto extends Extension
         $nowCodeString = '';
         $originalLength = strlen($string);
         for ($i = 0; $i < $originalLength; $i++) {
-            $encodeMode = rand(1, 2);
+            $encodeMode = random_int(1, 2);
             switch ($encodeMode) {
                 case 1: // Decimal code
                     $nowCodeString = '&#' . ord($string[$i]) . ';';
@@ -98,7 +94,7 @@ class HideMailto extends Extension
 
     private function getHiddenEmailData()
     {
-        if ($field = self::$email_field) {
+        if ($field = $this->config()->get('email_field')) {
             if ($email = $this->getOwner()->$field) {
                 return $this->isEmail($email);
             }
@@ -109,8 +105,7 @@ class HideMailto extends Extension
     {
         if (!preg_match("/^([A-Za-z0-9._-])+\@(([A-Za-z0-9-])+\.)+([A-Za-z0-9])+$/", trim($email))) {
             return "";
-        } else {
-            return $email;
         }
+        return $email;
     }
 }

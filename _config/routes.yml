@@ -1,6 +1,6 @@
 SilverStripe\Control\Director:
   rules:
-    'mailto/$Name/$URL/$Subject': 'HideMailtoController'
+    'mailto/$Name/$URL/$Subject': 'Sunnysideup\HideMailto\HideMailtoController'
 
 
 

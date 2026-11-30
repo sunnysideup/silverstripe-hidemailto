@@ -2,15 +2,11 @@
 
 namespace Sunnysideup\HideMailto;
 
-use SilverStripe\Control\Email\Email;
-
-use SilverStripe\Model\ModelData;
 use SilverStripe\Core\Convert;
-use SilverStripe\View\Requirements;
-use SilverStripe\Core\Extension;
 use SilverStripe\Security\Member;
 use Sunnysideup\HideMailto\HideMailto;
 use SilverStripe\Control\Director;
+use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Control\HTTPResponse_Exception;
 use SilverStripe\CMS\Controllers\ContentController;
 
@@ -29,67 +25,57 @@ class HideMailtoController extends ContentController
      */
     private static $allowed_domains = '*';
 
-    public function __construct($dataRecord = null)
-    {
-        parent::__construct($dataRecord);
-        return $this->index();
-    }
+    private static $default_redirect_back_url = '';
 
-    public function defaultAction($action)
-    {
-        return $this->index();
-    }
+    private $redirectBackURL = '';
 
-    public $url = '';
-
-    /**
-     * This is called by default when this controller is executed.
-     */
     public function index()
     {
-        $member = null;
-        $user = '';
-        $domain = '';
-        $subject = '';
-        // We have two situations to deal with, where urlParams['Action'] is an int (assume Member ID), or a string (assume username)
-        if (is_numeric($this->getRequest()->param('Name'))) {
-            // Action is numeric, assume it's a member ID and optional ID is the email subject
-            $member = Member::get()->byID($this->getRequest()->param('Name'));
-            if (!$member) {
-                throw new HTTPResponse_Exception("No member found with ID #" . $this->getRequest()->param('Name'), 404); // No member found with this ID, perhaps we could redirect a user back instead of giving them a 500 error?
+        $request = $this->getRequest();
+        $name = $request->param('Name');
+        if (is_numeric($name)) {
+            $member = Member::get()->byID((int) $name);
+            if (!$member || !strpos((string) $member->Email, '@')) {
+                throw new HTTPResponse_Exception('No member found', 404);
             }
-            list($user, $domain) = explode('@', $member->Email);
-            $subject = $this->getRequest()->param('ID');
+            [$user, $domain] = explode('@', (string) $member->Email, 2);
+            $subject = (string) $request->param('URL');
         } else {
-            // Action is not numeric, assume that Action is the username, ID is the domain and optional OtherID is the email subject
-            $user = urldecode($this->getRequest()->param('Name'));
-            $domain = urldecode($this->getRequest()->param('URL'));
-            $subject = $this->getRequest()->param('Subject');
+            $user = urldecode((string) $name);
+            $domain = urldecode((string) $request->param('URL'));
+            $subject = urldecode((string) $request->param('Subject'));
         }
-        $emailString = "mailto: $user@$domain?subject=".$subject;
-        // Make sure the domain is in the allowed domains
-        if ((is_string(self::$allowed_domains) && self::$allowed_domains == '*') || in_array($domain, self::$allowed_domains)) {
-            // Create the redirect
-            header("Location: " . $emailString);
-            header("Refresh: 0; url=". $emailString);
-            echo $this->customise(array("RedirectBackURL" => $this->RedirectBackURL(), "Email" => $this->makeMailtoString($user, $domain, $subject)))->renderWith(HideMailto::class);
-            $emailString = $this->makeMailtoString($user, $domain, $subject);
-        } else {
-            throw new HTTPResponse_Exception("We're not allowed to redirect to the domain '$domain', because it's not listed in the _config.php file", 403);
+        if (!preg_match('/^[A-Za-z0-9._%+-]+$/', $user) || !preg_match('/^[A-Za-z0-9.-]+$/', $domain)) {
+            throw new HTTPResponse_Exception('Invalid email address', 400);
         }
+        $subject = trim(preg_replace('/[\r\n]+/', ' ', $subject));
+        $allowed = $this->config()->get('allowed_domains');
+        if (!((is_string($allowed) && $allowed === '*') || (is_array($allowed) && in_array($domain, $allowed, true)))) {
+            throw new HTTPResponse_Exception("We're not allowed to redirect to this domain", 403);
+        }
+        $emailString = 'mailto:' . $user . '@' . $domain;
+        if ($subject !== '') {
+            $emailString .= '?subject=' . rawurlencode($subject);
+        }
+        $html = $this->customise([
+            'RedirectBackURL' => $this->RedirectBackURL(),
+            'Email' => $this->makeMailtoString($user, $domain, $subject),
+        ])->renderWith(HideMailto::class);
+        $response = HTTPResponse::create((string) $html);
+        $response->addHeader('Location', $emailString);
+        $response->addHeader('Refresh', '0; url=' . $emailString);
+        return $response;
     }
 
     public function RedirectBackURL()
     {
-        if (isset($_SERVER['HTTP_REFERER'])) {
-            $this->redirectBackURL = $_SERVER['HTTP_REFERER'];
+        $url = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        if ($url === '' || preg_match('/["\'\\\\<>\s]/', $url) || !Director::is_site_url($url)) {
+            $url = Director::absoluteBaseURL();
         }
-        if (!$this->redirectBackURL) {
-            $this->redirectBackURL = Director::absoluteBaseURL();
-        }
-        return $this->redirectBackURL;
+        $this->redirectBackURL = $url;
+        return $url;
     }
-
 
     protected function makeMailtoString($user, $domain, $subject = '')
     {

@@ -37,3 +37,9 @@ In the _config/ folder of this module
 you can usually find some examples of config options (if any).
 
 
+
+## Outstanding issues (Silverstripe 6 review)
+
+- src/HideMailtoController.php: `allowed_domains` defaults to `*`; set it explicitly in project config (low).
+- src/HideMailtoRole.php / HideMailtoController: `mailto/<MemberID>` reveals any member's email address to anyone by ID enumeration (medium, design issue).
+- tests/HidemailtoTest.php: no namespace; `TestDevBuild` is not a real test and uses shell_exec on `framework/` (low).
