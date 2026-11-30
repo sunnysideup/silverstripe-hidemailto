@@ -2,12 +2,7 @@
 
 namespace Sunnysideup\HideMailto;
 
-use SilverStripe\Control\Email\Email;
-
-use SilverStripe\Model\ModelData;
 use SilverStripe\Core\Convert;
-use SilverStripe\View\Requirements;
-use SilverStripe\Core\Extension;
 use SilverStripe\Security\Member;
 use Sunnysideup\HideMailto\HideMailto;
 use SilverStripe\Control\Director;
@@ -58,7 +53,7 @@ class HideMailtoController extends ContentController
             if (!$member) {
                 throw new HTTPResponse_Exception("No member found with ID #" . $this->getRequest()->param('Name'), 404); // No member found with this ID, perhaps we could redirect a user back instead of giving them a 500 error?
             }
-            list($user, $domain) = explode('@', $member->Email);
+            [$user, $domain] = explode('@', $member->Email);
             $subject = $this->getRequest()->param('ID');
         } else {
             // Action is not numeric, assume that Action is the username, ID is the domain and optional OtherID is the email subject
@@ -68,11 +63,11 @@ class HideMailtoController extends ContentController
         }
         $emailString = "mailto: $user@$domain?subject=".$subject;
         // Make sure the domain is in the allowed domains
-        if ((is_string(self::$allowed_domains) && self::$allowed_domains == '*') || in_array($domain, self::$allowed_domains)) {
+        if ((is_string(self::$allowed_domains) && self::$allowed_domains === '*') || in_array($domain, self::$allowed_domains)) {
             // Create the redirect
             header("Location: " . $emailString);
             header("Refresh: 0; url=". $emailString);
-            echo $this->customise(array("RedirectBackURL" => $this->RedirectBackURL(), "Email" => $this->makeMailtoString($user, $domain, $subject)))->renderWith(HideMailto::class);
+            echo $this->customise(["RedirectBackURL" => $this->RedirectBackURL(), "Email" => $this->makeMailtoString($user, $domain, $subject)])->renderWith(HideMailto::class);
             $emailString = $this->makeMailtoString($user, $domain, $subject);
         } else {
             throw new HTTPResponse_Exception("We're not allowed to redirect to the domain '$domain', because it's not listed in the _config.php file", 403);
