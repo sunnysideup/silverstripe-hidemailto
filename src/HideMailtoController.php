@@ -50,7 +50,7 @@ class HideMailtoController extends ContentController
         }
         $subject = trim(preg_replace('/[\r\n]+/', ' ', $subject));
         $allowed = $this->config()->get('allowed_domains');
-        if (!((is_string($allowed) && $allowed === '*') || (is_array($allowed) && in_array($domain, $allowed, true)))) {
+        if ((!is_string($allowed) || $allowed !== '*') && (!is_array($allowed) || !in_array($domain, $allowed, true))) {
             throw new HTTPResponse_Exception("We're not allowed to redirect to this domain", 403);
         }
         $emailString = 'mailto:' . $user . '@' . $domain;
